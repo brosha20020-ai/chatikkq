@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Авто-конфа</title>
+    <style>
+        body { background: #111; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        video { width: 45%; border-radius: 10px; margin: 5px; background: #000; }
+        button { padding: 15px 30px; font-size: 20px; cursor: pointer; background: #e74c3c; color: white; border: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <button id="startBtn">Войти в конфу</button>
+    <div id="videos" style="display:none; width: 100%; text-align: center;">
+        <video id="localVideo" autoplay muted></video>
+        <video id="remoteVideo" autoplay></video>
+    </div>
+
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script>
+        const ROOM_ID = "my-unique-conference-12345"; // Общая комната для всех
+        const peer = new Peer(ROOM_ID); // Все подключаются к одному "имени"
+        let localStream;
+
+        document.getElementById('startBtn').onclick = async () => {
+            localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            document.getElementById('localVideo').srcObject = localStream;
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('videos').style.display = 'block';
+
+            // Ищем, есть ли кто-то в комнате, чтобы позвонить им
+            peer.listAllPeers((peers) => {
+                peers.forEach(id => {
+                    if (id !== ROOM_ID) {
+                        const call = peer.call(id, localStream);
+                        call.on('stream', stream => document.getElementById('remoteVideo').srcObject = stream);
+                    }
+                });
+            });
+        };
+
+        peer.on('call', call => {
+            call.answer(localStream);
+            call.on('stream', stream => document.getElementById('remoteVideo').srcObject = stream);
+        });
+    </script>
+</body>
+</html>
